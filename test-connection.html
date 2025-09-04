@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hey Bobo Connection Test</title>
+</head>
+<body>
+    <h1>Hey Bobo Connection Test</h1>
+    <div id="status"></div>
+    <button onclick="testBackend()">Test Backend Connection</button>
+    <button onclick="testFrontend()">Test Frontend Connection</button>
+    <div id="results"></div>
+
+    <script>
+        async function testBackend() {
+            try {
+                const response = await fetch('http://localhost:8080');
+                const text = await response.text();
+                document.getElementById('results').innerHTML += '<p>✅ Backend: ' + text + '</p>';
+            } catch (error) {
+                document.getElementById('results').innerHTML += '<p>❌ Backend Error: ' + error.message + '</p>';
+            }
+        }
+
+        async function testFrontend() {
+            try {
+                const response = await fetch('http://localhost:5173');
+                const text = await response.text();
+                document.getElementById('results').innerHTML += '<p>✅ Frontend: ' + (text.includes('Heybobo') ? 'React app loading' : 'Unknown response') + '</p>';
+            } catch (error) {
+                document.getElementById('results').innerHTML += '<p>❌ Frontend Error: ' + error.message + '</p>';
+            }
+        }
+
+        // Auto-test on load
+        window.onload = function() {
+            document.getElementById('status').innerHTML = '<p>🔄 Testing connections...</p>';
+            testBackend();
+            testFrontend();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom gradient background */
+body {
+  background: linear-gradient(180deg, #87CEEB 0%, #FFE4B5 30%, #FFA500 70%, #FF8C00 100%);
+  min-height: 100vh;
+}
+
+/* rounded cards & soft shadows */
+.card { 
+  @apply rounded-2xl shadow-lg bg-white/80 backdrop-blur p-4; 
+}
+
+.btn { 
+  @apply rounded-2xl px-4 py-2 shadow transition-all duration-200 hover:scale-105; 
+}
+
+.input { 
+  @apply rounded-2xl px-4 py-3 w-full outline-none bg-white/90 border-2 border-transparent focus:border-blue-300; 
+}
+
+/* Task item styling */
+.task-item {
+  @apply flex items-center justify-between p-3 rounded-xl bg-white/70 backdrop-blur border border-white/50;
+}
+
+/* Quick button styling */
+.quick-btn {
+  @apply rounded-2xl p-4 shadow-lg transition-all duration-200 hover:scale-105 flex flex-col items-center justify-center text-white font-semibold;
+}
+
+/* Weather card styling */
+.weather-card {
+  @apply rounded-2xl shadow-lg bg-white/80 backdrop-blur p-6 flex items-center gap-4;
+}

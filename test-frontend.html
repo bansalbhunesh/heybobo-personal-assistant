@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hey Bobo Frontend Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; line-height: 1.6; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        input { padding: 8px; margin: 5px; width: 200px; }
+    </style>
+</head>
+<body>
+    <h1>Hey Bobo - Frontend Testing</h1>
+    
+    <div class="test-section">
+        <h3>1. Test Backend Connection</h3>
+        <button onclick="testBackend()">Test Backend</button>
+        <div id="backend-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>2. Test User Registration</h3>
+        <input type="text" id="reg-name" placeholder="Name" value="Test User">
+        <input type="email" id="reg-email" placeholder="Email" value="">
+        <input type="password" id="reg-password" placeholder="Password" value="password123">
+        <button onclick="testRegister()">Register</button>
+        <div id="register-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>3. Test User Login</h3>
+        <input type="email" id="login-email" placeholder="Email" value="">
+        <input type="password" id="login-password" placeholder="Password" value="password123">
+        <button onclick="testLogin()">Login</button>
+        <div id="login-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>4. Test Task Operations</h3>
+        <input type="text" id="task-title" placeholder="Task title" value="Test task">
+        <button onclick="testCreateTask()">Create Task</button>
+        <button onclick="testGetTasks()">Get Tasks</button>
+        <div id="task-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>5. Test Frontend URL</h3>
+        <p>Frontend should be available at: <a href="http://localhost:5173" target="_blank">http://localhost:5173</a></p>
+        <button onclick="testFrontend()">Test Frontend</button>
+        <div id="frontend-result"></div>
+    </div>
+
+    <script>
+        let authToken = '';
+        
+        // Generate random email for testing
+        document.getElementById('reg-email').value = `test${Date.now()}@example.com`;
+        document.getElementById('login-email').value = document.getElementById('reg-email').value;
+
+        async function testBackend() {
+            const result = document.getElementById('backend-result');
+            try {
+                const response = await fetch('http://localhost:8080');
+                const text = await response.text();
+                result.innerHTML = `<span class="success">✅ Backend is running: ${text}</span>`;
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Backend error: ${error.message}</span>`;
+            }
+        }
+
+        async function testRegister() {
+            const result = document.getElementById('register-result');
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+
+            try {
+                const response = await fetch('http://localhost:8080/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    authToken = data.token;
+                    result.innerHTML = `<span class="success">✅ Registration successful! User: ${data.user.name}</span>`;
+                    document.getElementById('login-email').value = email;
+                } else {
+                    result.innerHTML = `<span class="error">❌ Registration failed: ${data.message}</span>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Registration error: ${error.message}</span>`;
+            }
+        }
+
+        async function testLogin() {
+            const result = document.getElementById('login-result');
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const response = await fetch('http://localhost:8080/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    authToken = data.token;
+                    result.innerHTML = `<span class="success">✅ Login successful! Welcome ${data.user.name}</span>`;
+                } else {
+                    result.innerHTML = `<span class="error">❌ Login failed: ${data.message}</span>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Login error: ${error.message}</span>`;
+            }
+        }
+
+        async function testCreateTask() {
+            const result = document.getElementById('task-result');
+            const title = document.getElementById('task-title').value;
+
+            if (!authToken) {
+                result.innerHTML = `<span class="error">❌ Please login first</span>`;
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8080/tasks', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({ 
+                        title, 
+                        time: new Date(Date.now() + 60*60*1000),
+                        status: 'Pending' 
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✅ Task created: ${data.title}</span>`;
+                } else {
+                    result.innerHTML = `<span class="error">❌ Create task failed: ${data.message}</span>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Create task error: ${error.message}</span>`;
+            }
+        }
+
+        async function testGetTasks() {
+            const result = document.getElementById('task-result');
+
+            if (!authToken) {
+                result.innerHTML = `<span class="error">❌ Please login first</span>`;
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8080/tasks', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    result.innerHTML = `<span class="success">✅ Tasks retrieved: ${data.length} tasks</span><br><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                } else {
+                    result.innerHTML = `<span class="error">❌ Get tasks failed: ${data.message}</span>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Get tasks error: ${error.message}</span>`;
+            }
+        }
+
+        async function testFrontend() {
+            const result = document.getElementById('frontend-result');
+            try {
+                const response = await fetch('http://localhost:5173');
+                const text = await response.text();
+                if (text.includes('Heybobo')) {
+                    result.innerHTML = `<span class="success">✅ Frontend is running and accessible</span>`;
+                } else {
+                    result.innerHTML = `<span class="info">⚠️ Frontend responding but might have issues</span>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Frontend error: ${error.message}</span>`;
+            }
+        }
+
+        // Auto-test backend on load
+        window.onload = testBackend;
+    </script>
+</body>
+</html>
