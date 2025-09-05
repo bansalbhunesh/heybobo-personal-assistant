@@ -3,6 +3,8 @@ import { tasksAPI, clearAuth } from '../api';
 import TaskItem from '../components/TaskItem';
 import WeatherCard from '../components/WeatherCard';
 import QuickButtons from '../components/QuickButtons';
+import AnalyticsCard from '../components/AnalyticsCard';
+import SmartSuggestions from '../components/SmartSuggestions';
 
 export default function Dashboard() {
   const [user, setUser] = useState(null);
@@ -10,6 +12,9 @@ export default function Dashboard() {
   const [newTaskText, setNewTaskText] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
 
   // Initialize user data
   useEffect(() => {
@@ -37,8 +42,8 @@ export default function Dashboard() {
       const response = await tasksAPI.getAll();
       
       if (response.success) {
-        setTasks(response.tasks || []);
-        console.log('Tasks loaded:', response.tasks?.length || 0);
+        setTasks(response.data || []);
+        console.log('Tasks loaded:', response.data?.length || 0);
       } else {
         setError('Failed to load tasks');
       }
@@ -56,14 +61,16 @@ export default function Dashboard() {
     try {
       const taskData = {
         title: newTaskText.trim(),
-        time: new Date(Date.now() + 60 * 60 * 1000), // 1 hour from now
-        status: 'Pending'
+        dueDate: new Date(Date.now() + 60 * 60 * 1000).toISOString(), // 1 hour from now
+        status: 'pending',
+        priority: 'medium',
+        category: 'personal'
       };
       
       const response = await tasksAPI.create(taskData);
       
       if (response.success) {
-        setTasks(prev => [response.task, ...prev]);
+        setTasks(prev => [response.data, ...prev]);
         setNewTaskText('');
         console.log('Task created successfully');
       } else {
@@ -76,13 +83,13 @@ export default function Dashboard() {
   };
 
   const toggleTask = async (task) => {
-    const newStatus = task.status === 'Pending' ? 'Completed' : 'Pending';
+    const newStatus = task.status === 'pending' ? 'completed' : 'pending';
     
     try {
       const response = await tasksAPI.update(task._id, { status: newStatus });
       
       if (response.success) {
-        setTasks(prev => prev.map(t => t._id === task._id ? response.task : t));
+        setTasks(prev => prev.map(t => t._id === task._id ? response.data : t));
         console.log('Task status updated');
       } else {
         setError('Failed to update task');
@@ -109,98 +116,246 @@ export default function Dashboard() {
     }
   };
 
-  const pending = useMemo(() => tasks.filter(t => t.status === 'Pending'), [tasks]);
+  const pending = useMemo(() => tasks.filter(t => t.status === 'pending'), [tasks]);
+  const completed = useMemo(() => tasks.filter(t => t.status === 'completed'), [tasks]);
+  const inProgress = useMemo(() => tasks.filter(t => t.status === 'in-progress'), [tasks]);
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  };
+
+  const toggleDarkMode = () => {
+    setDarkMode(!darkMode);
+    document.documentElement.classList.toggle('dark');
+  };
+
+  const toggleVoice = () => {
+    setVoiceEnabled(!voiceEnabled);
+    // Voice recognition logic will be implemented
+  };
 
   return (
-    <div className="min-h-screen p-6">
-      <div className="max-w-4xl mx-auto space-y-8">
-        {/* Greeting */}
+    <div className={`min-h-screen p-6 ${darkMode ? 'dark' : ''}`}>
+      <div className="max-w-6xl mx-auto space-y-8">
+        {/* Enhanced Header */}
         <div className="flex justify-between items-center">
-          <h1 className="text-5xl font-extrabold text-blue-900">
-            Good morning, {user?.name || 'Friend'}
-          </h1>
-          <button 
-            onClick={handleLogout}
-            className="btn bg-red-500 text-white hover:bg-red-600 px-4 py-2"
-          >
-            Logout
-          </button>
+          <div>
+            <h1 className="text-6xl font-extrabold text-white text-glow mb-2">
+              {getGreeting()}, {user?.name || 'Friend'}! 👋
+            </h1>
+            <p className="text-white/80 text-lg">
+              Ready to make today amazing? Let's get things done together!
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button 
+              onClick={toggleDarkMode}
+              className="btn text-white hover:bg-white/20"
+              title="Toggle Dark Mode"
+            >
+              {darkMode ? '☀️' : '🌙'}
+            </button>
+            <button 
+              onClick={toggleVoice}
+              className={`btn text-white hover:bg-white/20 ${voiceEnabled ? 'pulse-glow' : ''}`}
+              title="Voice Commands"
+            >
+              🎤
+            </button>
+            <button 
+              onClick={() => setShowAnalytics(!showAnalytics)}
+              className="btn text-white hover:bg-white/20"
+              title="Analytics"
+            >
+              📊
+            </button>
+            <button 
+              onClick={handleLogout}
+              className="btn bg-red-500/80 text-white hover:bg-red-600/80"
+            >
+              Logout
+            </button>
+          </div>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-            {error}
-            <button 
-              onClick={() => setError('')}
-              className="ml-2 text-red-500 hover:text-red-700"
-            >
-              ✕
-            </button>
+          <div className="card bg-red-500/20 border-red-500/50 text-red-100">
+            <div className="flex items-center justify-between">
+              <span>{error}</span>
+              <button 
+                onClick={() => setError('')}
+                className="text-red-300 hover:text-red-100 text-xl"
+              >
+                ✕
+              </button>
+            </div>
           </div>
         )}
 
-        {/* Tasks and Weather Cards */}
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Pending Tasks Card */}
-          <div className="card">
-            <div className="flex items-center gap-3 mb-4">
-              <span className="text-2xl">⚠️</span>
-              <h2 className="font-bold text-xl text-gray-700">Pending tasks</h2>
-            </div>
-            <div className="space-y-3">
-              {loading ? (
-                <div className="text-center py-4">Loading...</div>
-              ) : pending.length ? (
-                pending.map(t => (
-                  <TaskItem key={t._id} task={t} onToggle={toggleTask} onDelete={deleteTask} />
-                ))
-              ) : (
-                <div className="text-sm text-gray-500 text-center py-4">No pending tasks</div>
-              )}
-            </div>
-          </div>
+        {/* Analytics Card */}
+        {showAnalytics && (
+          <AnalyticsCard 
+            tasks={tasks} 
+            pending={pending} 
+            completed={completed} 
+            inProgress={inProgress} 
+          />
+        )}
 
-          {/* Weather Card */}
-          <WeatherCard city="Delhi" />
-        </div>
+        {/* Smart Suggestions */}
+        <SmartSuggestions tasks={tasks} onAddTask={addTask} />
 
-        {/* Central Illustration Area */}
-        <div className="flex justify-center my-8">
-          <div className="relative">
-            {/* Character illustration placeholder */}
-            <div className="w-64 h-64 bg-gradient-to-br from-yellow-200 to-orange-300 rounded-3xl flex items-center justify-center shadow-2xl">
-              <div className="text-center">
-                <div className="text-6xl mb-2">🤖</div>
-                <div className="text-lg font-semibold text-orange-800">Hey Bobo</div>
+        {/* Main Content Grid */}
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Tasks Section */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Pending Tasks Card */}
+            <div className="card">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl">📋</span>
+                  <h2 className="font-bold text-2xl text-white">Pending Tasks</h2>
+                  <span className="bg-yellow-500/20 text-yellow-200 px-3 py-1 rounded-full text-sm">
+                    {pending.length}
+                  </span>
+                </div>
+                <button 
+                  onClick={() => setNewTaskText('')}
+                  className="btn text-white hover:bg-white/20"
+                >
+                  + Add Task
+                </button>
+              </div>
+              <div className="space-y-3 max-h-96 overflow-y-auto">
+                {loading ? (
+                  <div className="text-center py-8">
+                    <div className="loading-spinner w-8 h-8 mx-auto mb-4"></div>
+                    <p className="text-white/70">Loading tasks...</p>
+                  </div>
+                ) : pending.length ? (
+                  pending.map(t => (
+                    <TaskItem key={t._id} task={t} onToggle={toggleTask} onDelete={deleteTask} />
+                  ))
+                ) : (
+                  <div className="text-center py-8">
+                    <div className="text-6xl mb-4">🎉</div>
+                    <p className="text-white/70 text-lg">No pending tasks! You're all caught up!</p>
+                  </div>
+                )}
               </div>
             </div>
-            {/* Decorative elements */}
-            <div className="absolute -top-4 -right-4 w-8 h-8 bg-yellow-400 rounded-full"></div>
-            <div className="absolute -bottom-2 -left-2 w-6 h-6 bg-green-400 rounded-full"></div>
+
+            {/* In Progress Tasks */}
+            {inProgress.length > 0 && (
+              <div className="card">
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="text-2xl">⚡</span>
+                  <h3 className="font-bold text-xl text-white">In Progress</h3>
+                  <span className="bg-blue-500/20 text-blue-200 px-3 py-1 rounded-full text-sm">
+                    {inProgress.length}
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {inProgress.map(t => (
+                    <TaskItem key={t._id} task={t} onToggle={toggleTask} onDelete={deleteTask} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Weather Card */}
+            <WeatherCard city="Delhi" />
+            
+            {/* Quick Stats */}
+            <div className="card">
+              <h3 className="font-bold text-xl text-white mb-4 flex items-center gap-2">
+                📊 Quick Stats
+              </h3>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-white/80">Total Tasks</span>
+                  <span className="text-white font-bold">{tasks.length}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-white/80">Completed</span>
+                  <span className="text-green-400 font-bold">{completed.length}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-white/80">Completion Rate</span>
+                  <span className="text-blue-400 font-bold">
+                    {tasks.length > 0 ? Math.round((completed.length / tasks.length) * 100) : 0}%
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Input Field */}
-        <div className="flex items-center gap-3 card max-w-2xl mx-auto">
-          <input 
-            className="input flex-1" 
-            placeholder="Hey Bobo, remind me to..." 
-            value={newTaskText} 
-            onChange={e => setNewTaskText(e.target.value)} 
-            onKeyDown={e => e.key === 'Enter' && addTask()} 
-          />
-          <button 
-            className="btn bg-blue-500 text-white hover:bg-blue-600" 
-            onClick={addTask}
-            disabled={!newTaskText.trim()}
-          >
-            <span className="text-xl">🎤</span>
-          </button>
+        {/* Enhanced AI Assistant Section */}
+        <div className="flex justify-center my-12">
+          <div className="relative">
+            {/* Animated AI Character */}
+            <div className="w-80 h-80 bg-gradient-to-br from-purple-400/30 to-pink-400/30 rounded-full flex items-center justify-center shadow-2xl pulse-glow">
+              <div className="text-center">
+                <div className="text-8xl mb-4 animate-bounce">🤖</div>
+                <div className="text-2xl font-bold text-white text-glow">Hey Bobo</div>
+                <div className="text-white/70 text-sm mt-2">Your AI Assistant</div>
+              </div>
+            </div>
+            {/* Floating decorative elements */}
+            <div className="absolute -top-6 -right-6 w-12 h-12 bg-yellow-400/50 rounded-full animate-pulse"></div>
+            <div className="absolute -bottom-4 -left-4 w-8 h-8 bg-green-400/50 rounded-full animate-pulse delay-1000"></div>
+            <div className="absolute top-1/2 -left-8 w-6 h-6 bg-blue-400/50 rounded-full animate-pulse delay-500"></div>
+            <div className="absolute top-1/4 -right-8 w-4 h-4 bg-pink-400/50 rounded-full animate-pulse delay-1500"></div>
+          </div>
         </div>
 
-        {/* Quick Buttons */}
-        <QuickButtons />
+        {/* Enhanced Input Section */}
+        <div className="card max-w-4xl mx-auto">
+          <div className="text-center mb-6">
+            <h3 className="text-2xl font-bold text-white mb-2">What can I help you with today?</h3>
+            <p className="text-white/70">Add a task, ask a question, or use voice commands</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <input 
+              className="input flex-1 text-white placeholder-white/70" 
+              placeholder="Hey Bobo, remind me to..." 
+              value={newTaskText} 
+              onChange={e => setNewTaskText(e.target.value)} 
+              onKeyDown={e => e.key === 'Enter' && addTask()} 
+            />
+            <button 
+              className={`btn text-white hover:bg-white/20 ${voiceEnabled ? 'pulse-glow' : ''}`}
+              onClick={addTask}
+              disabled={!newTaskText.trim()}
+              title="Add Task"
+            >
+              <span className="text-2xl">➕</span>
+            </button>
+            <button 
+              className={`btn text-white hover:bg-white/20 ${voiceEnabled ? 'pulse-glow' : ''}`}
+              onClick={toggleVoice}
+              title="Voice Input"
+            >
+              <span className="text-2xl">🎤</span>
+            </button>
+          </div>
+          {voiceEnabled && (
+            <div className="mt-4 p-4 bg-green-500/20 rounded-2xl border border-green-500/50">
+              <p className="text-green-200 text-center">🎤 Voice recognition is active. Speak your task!</p>
+            </div>
+          )}
+        </div>
+
+        {/* Enhanced Quick Buttons */}
+        <QuickButtons onAddTask={addTask} />
       </div>
     </div>
   );

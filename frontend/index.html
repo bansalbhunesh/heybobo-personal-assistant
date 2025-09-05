@@ -3,10 +3,58 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Heybobo</title>
+    <meta name="description" content="Hey Bobo - Your AI-powered personal assistant for task management and productivity" />
+    <meta name="keywords" content="personal assistant, task management, productivity, AI, todo list" />
+    <meta name="author" content="Hey Bobo Team" />
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#764ba2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Hey Bobo" />
+    <meta name="msapplication-TileColor" content="#667eea" />
+    <meta name="msapplication-config" content="/browserconfig.xml" />
+    
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="Hey Bobo - Personal Assistant" />
+    <meta property="og:description" content="Your AI-powered personal assistant for task management and productivity" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://heybobo.app" />
+    <meta property="og:image" content="/icon-512x512.png" />
+    
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Hey Bobo - Personal Assistant" />
+    <meta name="twitter:description" content="Your AI-powered personal assistant for task management and productivity" />
+    <meta name="twitter:image" content="/icon-512x512.png" />
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json" />
+    
+    <title>Hey Bobo - Personal Assistant</title>
   </head>
-  <body class="bg-gradient-to-b from-sky-100 to-amber-100">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    
+    <!-- PWA Service Worker Registration -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then((registration) => {
+              console.log('SW registered: ', registration);
+            })
+            .catch((registrationError) => {
+              console.log('SW registration failed: ', registrationError);
+            });
+        });
+      }
+    </script>
   </body>
 </html>

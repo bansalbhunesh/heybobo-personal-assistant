@@ -29,15 +29,15 @@ export default function Login() {
       const response = await authAPI.login(form);
       
       if (response.success) {
-        console.log('Login successful:', response.user);
+        console.log('Login successful:', response.data.user);
         
         // Store auth data
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('name', response.user.name);
-        localStorage.setItem('user', JSON.stringify(response.user));
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('name', response.data.user.name);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
         
         // Set auth header
-        setAuth(response.token);
+        setAuth(response.data.token);
         
         // Navigate to dashboard
         nav('/');

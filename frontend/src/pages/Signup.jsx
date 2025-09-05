@@ -25,33 +25,45 @@ export default function Signup() {
 
     try {
       console.log('Attempting registration for:', form.email);
+      console.log('Form data:', form);
+      console.log('API URL:', import.meta.env.VITE_API_URL || 'http://localhost:3001');
       
       const response = await authAPI.register(form);
+      console.log('Registration response:', response);
       
       if (response.success) {
-        console.log('Registration successful:', response.user);
+        console.log('Registration successful:', response.data.user);
         
         // Store auth data
-        localStorage.setItem('token', response.token);
-        localStorage.setItem('name', response.user.name);
-        localStorage.setItem('user', JSON.stringify(response.user));
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('name', response.data.user.name);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
         
         // Set auth header
-        setAuth(response.token);
+        setAuth(response.data.token);
         
         // Navigate to dashboard
         nav('/');
       } else {
+        console.log('Registration failed:', response.message);
         setError(response.message || 'Registration failed');
       }
       
     } catch (error) {
       console.error('Registration error:', error);
+      console.error('Error details:', {
+        message: error.message,
+        response: error.response,
+        request: error.request,
+        config: error.config
+      });
       
       if (error.response?.data?.message) {
         setError(error.response.data.message);
       } else if (error.response?.data?.success === false) {
         setError(error.response.data.message);
+      } else if (error.message === 'Network Error') {
+        setError('Cannot connect to server. Please check if the backend is running.');
       } else {
         setError('Registration failed. Please check your connection and try again.');
       }
